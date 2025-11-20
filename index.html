@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<title>ระบบนับบัณฑิตเข้ารับปริญญา</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style/style.css">
+</head>
+<body>
+
+<header>
+    ระบบนับจำนวนบัณฑิตเข้ารับปริญญา (Real-Time Dashboard)
+</header>
+
+<div class="container">
+
+    <!-- Total Input -->
+    <div class="card">
+        <div class="title">กำหนดจำนวนบัณฑิตทั้งหมด</div>
+        <input type="number" id="totalInput" placeholder="เช่น 3941">
+        <button class="btn-set" onclick="setTotal()">ตั้งค่า</button>
+    </div>
+
+    <div class="row">
+
+        <!-- Left: Checked -->
+        <div class="card half">
+            <div class="title">จำนวนที่รับไปแล้ว</div>
+            <div id="checked" class="number blue">0</div>
+            <div id="percentChecked" class="small">0%</div>
+        </div>
+
+        <!-- Right: Remaining -->
+        <div class="card half">
+            <div class="title">จำนวนที่เหลือ</div>
+            <div id="remaining" class="number red">0</div>
+            <div id="percentRemaining" class="small">0%</div>
+        </div>
+
+    </div>
+
+    <!-- Time Section -->
+    <div class="card">
+        <div class="title">ข้อมูลเวลา</div>
+        <h2>⏱ ใช้เวลาไปแล้ว: <span id="elapsed">00:00:00</span></h2>
+        <h2>⏳ คาดว่าเหลือเวลาอีก: <span id="remainingTime">00:00:00</span></h2>
+        <h2>📌 เฉลี่ยจำนวนรับต่อนาที: <span id="avg" class="blue">0</span> คน</h2>
+    </div>
+
+    <!-- Status -->
+    <div class="card">
+        <div class="title">สถานะระบบ</div>
+        <h2 id="statusTxt" class="green">-</h2>
+
+        <button class="btn-start" onclick="start()">START</button>
+        <button class="btn-stop" onclick="stop()">STOP</button>
+    </div>
+
+</div>
+
+<script>
+    // ดึงข้อมูลทุก 1 วินาที
+    setInterval(loadStats, 1000);
+
+    function loadStats() {
+        fetch("/stats")
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById("checked").innerText = data.checked_in;
+                document.getElementById("remaining").innerText = data.remaining;
+                document.getElementById("elapsed").innerText = data.elapsed_time;
+                document.getElementById("remainingTime").innerText = data.remaining_time;
+                document.getElementById("avg").innerText = data.avg_per_min;
+
+                document.getElementById("percentChecked").innerText = data.percent_checked_in + "%";
+                document.getElementById("percentRemaining").innerText = data.percent_remaining + "%";
+
+                document.getElementById("statusTxt").innerText =
+                    data.status === "running" ? "Running…" : "Stopped";
+            });
+    }
+
+    function start() { fetch("/start", { method: "POST" }); }
+    function stop() { fetch("/stop", { method: "POST" }); }
+
+    function setTotal() {
+        let total = document.getElementById("totalInput").value;
+        fetch("/setTotal", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ total: Number(total) })
+        });
+    }
+</script>
+
+</body>
+</html>
